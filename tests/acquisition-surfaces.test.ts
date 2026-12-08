@@ -31,8 +31,8 @@ const ACQUISITION_SURFACES = [
 
 describe("no retired participant acquisition path survives", () => {
   it("links to the retired /signup route nowhere in the app", () => {
-    // src/middleware.ts must name /signup: it is the redirect source, not a
-    // link. Anywhere else is a live participant entry point.
+    // Any /signup reference outside src/middleware.ts would be a live
+    // participant entry point.
     expect(
       findInCode(/["'`]\/signup/).filter((p) => p !== "src/middleware.ts")
     ).toEqual([]);
@@ -79,14 +79,12 @@ describe("no retired participant acquisition path survives", () => {
     expect(routes).toEqual(["src/app/api/clinic-interest/route.ts"]);
   });
 
-  it("redirects the stale /signup link permanently, without its query", () => {
+  it("sends every request permanently to younify.health, without path or query", () => {
     const middleware = read("src/middleware.ts");
-    expect(middleware).toMatch(/matcher:\s*"\/signup"/);
-    expect(middleware).toMatch(/pathname = "\/clinic-interest"/);
-    expect(middleware).toMatch(/url\.search = ""/);
-    expect(middleware).toMatch(/308/);
+    expect(middleware).toMatch(/matcher:\s*\["\/", "\/:path\*"\]/);
+    expect(middleware).toMatch(/NextResponse\.redirect\("https:\/\/younify\.health\/", 308\)/);
 
-    // A config redirect would forward ?role=... into the clinic flow.
+    // A config redirect would forward the path and query string.
     expect(read("next.config.ts")).not.toMatch(/async redirects\(/);
   });
 
